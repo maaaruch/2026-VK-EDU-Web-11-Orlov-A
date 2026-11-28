@@ -152,3 +152,5 @@ if DEBUG:
         DEBUG_TOOLBAR_CONFIG['SHOW_TOOLBAR_CALLBACK'] = (
             'debug_toolbar.middleware.show_toolbar_with_docker'
         )
+
+LOGIN_URL = 'core:login'

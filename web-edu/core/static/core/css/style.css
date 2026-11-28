@@ -59,3 +59,10 @@ main, .question-content { min-width: 0; }
 
 main, aside { overflow-wrap: anywhere; }
 .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+.form-panel input:not([type=checkbox]):not([type=hidden]), .form-panel textarea {
+  display: block; width: 100%; padding: .375rem .75rem;
+  border: 1px solid #ced4da; border-radius: .375rem; background: #fff9f4;
+  font: inherit; color: #163c40;
+}
+.user-block .avatar { width: 40px; height: 40px; }

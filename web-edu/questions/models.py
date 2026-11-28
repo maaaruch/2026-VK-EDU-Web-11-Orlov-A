@@ -61,6 +61,11 @@ class Answer(DefaultModel):
         return self.text[:50]
 
 
+    def get_absolute_url(self):
+        page = Answer.objects.page_for(self)
+        return f'{self.question.get_absolute_url()}?page={page}#answer-{self.pk}'
+
+
 class QuestionLike(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name='question_likes', verbose_name='Пользователь')
