@@ -1,0 +1,33 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}{{ question.title }}{% endblock %}
+{% block content %}
+{% include 'questions/partials/question.html' %}
+<h2 id="answers">Ответы</h2>
+{% for answer in answers %}
+<article id="answer-{{ answer.pk }}" class="card mb-3"><div class="card-body">
+{% include 'core/avatar.html' with author=answer.author %}
+<p>{{ answer.text }}</p>
+<p class="meta">{{ answer.author.get_full_name|default:answer.author.username }} · {{ answer.created_at|date:"d.m.Y H:i" }}</p>
+{% url 'questions:answer_vote' answer.pk as vote_url %}
+{% include 'questions/partials/vote.html' with object=answer vote_url=vote_url layout='d-flex gap-2 mb-2' %}
+{% if request.user.pk == question.author_id %}
+<label><input type="checkbox" data-correct-url="{% url 'questions:correct_answer' question.pk %}" data-answer-id="{{ answer.pk }}" {% if answer.is_correct %}checked{% endif %}> Правильный ответ</label>
+{% else %}
+<span data-correct-label {% if not answer.is_correct %}hidden{% endif %}>Правильный ответ</span>
+{% endif %}
+</div></article>
+{% empty %}
+<p>Пока нет ни одного ответа к этому вопросу.</p>
+{% endfor %}
+{% include 'questions/partials/pagination.html' %}
+<h2 class="h3 mt-4">Ваш ответ</h2>
+<form method="post" class="card card-body form-panel">
+{% csrf_token %}
+<fieldset {% if not request.user.is_authenticated %}disabled title="Войдите, чтобы ответить"{% endif %}>
+{% include 'core/form_fields.html' %}
+<button type="submit" class="btn btn-success">Ответить</button>
+</fieldset>
+{% if not request.user.is_authenticated %}<a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}">Войдите, чтобы ответить</a>{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h1 class="h2 mb-4">Настройки профиля</h1>
+<form method="post" enctype="multipart/form-data" class="card card-body form-panel">
+{% csrf_token %}
+<p>Текущий аватар</p>{% include 'core/avatar.html' with author=request.user %}
+{% include 'core/form_fields.html' %}
+<button type="submit" class="btn btn-success align-self-start">Сохранить</button>
+</form>
+{% endblock %}
