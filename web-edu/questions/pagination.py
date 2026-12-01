@@ -1,7 +1,11 @@
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
 
-def paginate(objects_list, request, per_page=10):
+QUESTION_PAGE_SIZE = 20
+ANSWER_PAGE_SIZE = 30
+
+
+def paginate(objects_list, request, per_page):
     paginator = Paginator(objects_list, per_page)
     try:
         page = paginator.page(request.GET.get('page', 1))

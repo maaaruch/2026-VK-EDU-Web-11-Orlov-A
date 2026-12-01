@@ -1,29 +1,43 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Sum
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from core.models import DefaultModel
 from .managers import QuestionManager, AnswerManager
 
 
 class Tag(models.Model):
-    name = models.CharField('Название тега', max_length=50, unique=True)
+    name = models.SlugField('Название тега', max_length=50, unique=True, allow_unicode=True)
 
     class Meta:
         verbose_name = 'Тег'
         verbose_name_plural = 'Теги'
+        constraints = [models.CheckConstraint(condition=models.Q(name__regex=r'^[\w-]+$'), name='tag_name_slug')]
 
     def __str__(self):
         return self.name
 
 
-class Question(DefaultModel):
+class RatedModel(DefaultModel):
+    rating = models.IntegerField('Рейтинг', default=0, editable=False)
+
+    class Meta:
+        abstract = True
+
+    def recalculate_rating(self):
+        self.rating = self.likes.aggregate(total=Sum('value'))['total'] or 0
+        type(self).objects.filter(pk=self.pk).update(rating=self.rating)
+
+
+class Question(RatedModel):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                                related_name='questions', verbose_name='Автор вопроса')
     title = models.CharField('Заголовок вопроса', max_length=150)
     text = models.CharField('Текст вопроса', max_length=4095)
     tags = models.ManyToManyField(Tag, related_name='questions', blank=True,
                                  verbose_name='Теги вопроса')
-    rating = models.IntegerField('Рейтинг вопроса', default=0)
     objects = QuestionManager()
 
     class Meta:
@@ -41,14 +55,13 @@ class Question(DefaultModel):
         return reverse('questions:question', args=[self.pk])
 
 
-class Answer(DefaultModel):
+class Answer(RatedModel):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                                related_name='answers', verbose_name='Автор ответа')
     question = models.ForeignKey(Question, on_delete=models.CASCADE,
                                  related_name='answers', verbose_name='Вопрос')
     text = models.CharField('Текст ответа', max_length=4095)
     is_correct = models.BooleanField('Правильный ответ', default=False)
-    rating = models.IntegerField('Рейтинг ответа', default=0)
     objects = AnswerManager()
 
     class Meta:
@@ -61,7 +74,27 @@ class Answer(DefaultModel):
         return self.text[:50]
 
 
-class QuestionLike(models.Model):
+class Vote(models.Model):
+    class Meta:
+        abstract = True
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        field = self._meta.get_field(self.target_field)
+        target_id = getattr(self, field.attname)
+        ids = {target_id}
+        if self.pk:
+            old_id = type(self).objects.filter(pk=self.pk).values_list(field.attname, flat=True).first()
+            if old_id is not None:
+                ids.add(old_id)
+        targets = list(field.related_model.objects.select_for_update().filter(pk__in=ids).order_by('pk'))
+        super().save(*args, **kwargs)
+        for target in targets:
+            target.recalculate_rating()
+
+
+class QuestionLike(Vote):
+    target_field = 'question'
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name='question_likes', verbose_name='Пользователь')
     question = models.ForeignKey(Question, on_delete=models.CASCADE,
@@ -80,7 +113,8 @@ class QuestionLike(models.Model):
         return f'Пользователь {self.user_id}, вопрос {self.question_id}: {self.value}'
 
 
-class AnswerLike(models.Model):
+class AnswerLike(Vote):
+    target_field = 'answer'
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name='answer_likes', verbose_name='Пользователь')
     answer = models.ForeignKey(Answer, on_delete=models.CASCADE,
@@ -97,3 +131,13 @@ class AnswerLike(models.Model):
 
     def __str__(self):
         return f'Пользователь {self.user_id}, ответ {self.answer_id}: {self.value}'
+
+
+@receiver(post_delete, sender=QuestionLike)
+@receiver(post_delete, sender=AnswerLike)
+def recalculate_deleted_vote(sender, instance, **kwargs):
+    field = instance._meta.get_field(instance.target_field)
+    target = field.related_model.objects.select_for_update().filter(
+        pk=getattr(instance, field.attname)).first()
+    if target is not None:
+        target.recalculate_rating()

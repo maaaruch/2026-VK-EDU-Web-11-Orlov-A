@@ -1,10 +1,11 @@
 from django.shortcuts import get_object_or_404, render
 from .models import Question, Answer, Tag
-from .pagination import paginate
+from .pagination import paginate, QUESTION_PAGE_SIZE, ANSWER_PAGE_SIZE
 
 
 def question_list(request, queryset, template, **context):
-    page_obj = paginate(queryset, request)
+    page_obj = paginate(queryset, request, QUESTION_PAGE_SIZE)
+    page_obj.object_list = Question.objects.add_answer_counts(page_obj.object_list)
     return render(request, template, {
         'questions': page_obj.object_list, 'page_obj': page_obj, **context,
     })
@@ -25,7 +26,7 @@ def tag(request, tag):
 
 def question(request, question_id):
     question = get_object_or_404(Question.objects.for_display(), pk=question_id)
-    page_obj = paginate(Answer.objects.for_question(question), request)
+    page_obj = paginate(Answer.objects.for_question(question), request, ANSWER_PAGE_SIZE)
     return render(request, 'questions/question.html', {
         'question': question, 'answers': page_obj.object_list, 'page_obj': page_obj,
     })
