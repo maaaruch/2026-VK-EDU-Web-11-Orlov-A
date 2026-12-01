@@ -1,16 +1,17 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from core.decorators import ajax_post
 from django.shortcuts import get_object_or_404, render, redirect
 from .models import Question, Answer, Tag, QuestionLike, AnswerLike
-from .pagination import paginate
+from .pagination import paginate, QUESTION_PAGE_SIZE, ANSWER_PAGE_SIZE
 from .forms import QuestionForm, AnswerForm, VoteForm, CorrectAnswerForm
 from .managers import with_user_vote
 
 
 def question_list(request, queryset, template, **context):
-    page_obj = paginate(with_user_vote(queryset, request.user, QuestionLike, "question_id"), request)
+    page_obj = paginate(with_user_vote(queryset, request.user, QuestionLike, "question_id"), request, QUESTION_PAGE_SIZE)
+    page_obj.object_list = Question.objects.add_answer_counts(page_obj.object_list)
     return render(request, template, {
         'questions': page_obj.object_list, 'page_obj': page_obj, **context,
     })
@@ -38,7 +39,7 @@ def question(request, question_id):
     if request.method == 'POST' and form.is_valid():
         return redirect(form.save(request.user, question))
     page_obj = paginate(with_user_vote(Answer.objects.for_question(question), request.user,
-                                      AnswerLike, 'answer_id'), request)
+                                      AnswerLike, 'answer_id'), request, ANSWER_PAGE_SIZE)
     return render(request, 'questions/question.html', {
         'question': question, 'answers': page_obj.object_list, 'page_obj': page_obj, 'form': form,
     })
@@ -58,24 +59,20 @@ def ajax_form_response(form):
     return JsonResponse({'errors': form.errors}, status=400)
 
 
-@require_POST
+@ajax_post
 def vote(request, kind, object_id):
-    if not request.user.is_authenticated:
-        return JsonResponse({'error': 'Войдите, чтобы голосовать.'}, status=401)
     model = Question if kind == 'question' else Answer
     target = model.objects.filter(pk=object_id).first()
     if target is None:
-        return JsonResponse({'error': 'Объект не найден.'}, status=404)
+        return JsonResponse({'errors': {'__all__': ['Объект не найден.']}}, status=404)
     return ajax_form_response(VoteForm(request.POST, target=target, user=request.user))
 
 
-@require_POST
+@ajax_post
 def correct_answer(request, question_id):
-    if not request.user.is_authenticated:
-        return JsonResponse({'error': 'Войдите, чтобы выбрать ответ.'}, status=401)
     question = Question.objects.filter(pk=question_id).first()
     if question is None:
-        return JsonResponse({'error': 'Вопрос не найден.'}, status=404)
+        return JsonResponse({'errors': {'__all__': ['Вопрос не найден.']}}, status=404)
     if question.author_id != request.user.pk:
-        return JsonResponse({'error': 'Только автор вопроса может выбрать ответ.'}, status=403)
+        return JsonResponse({'errors': {'__all__': ['Только автор вопроса может выбрать ответ.']}}, status=403)
     return ajax_form_response(CorrectAnswerForm(request.POST, question=question, user=request.user))

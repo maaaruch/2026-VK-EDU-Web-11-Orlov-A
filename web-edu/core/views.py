@@ -17,6 +17,8 @@ def safe_next(request):
 
 
 def login(request):
+    if request.user.is_authenticated:
+        return render(request, 'core/login.html', {'next': safe_next(request)})
     form = AuthenticationForm(request, data=request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
         auth.login(request, form.get_user())
@@ -48,3 +50,13 @@ def logout(request):
     target = safe_next(request)
     auth.logout(request)
     return redirect(target)
+
+
+def csrf_failure(request, reason=''):
+    from django.http import JsonResponse
+    from django.views.csrf import csrf_failure as default_failure
+    match = request.resolver_match
+    if match and match.namespace == 'questions' and match.url_name in (
+            'question_vote', 'answer_vote', 'correct_answer'):
+        return JsonResponse({'errors': {'__all__': ['Ошибка CSRF. Обновите страницу и повторите действие.']}}, status=403)
+    return default_failure(request, reason=reason)

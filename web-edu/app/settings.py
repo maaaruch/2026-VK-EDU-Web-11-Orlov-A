@@ -154,3 +154,5 @@ if DEBUG:
         )
 
 LOGIN_URL = 'core:login'
+
+CSRF_FAILURE_VIEW = 'core.views.csrf_failure'

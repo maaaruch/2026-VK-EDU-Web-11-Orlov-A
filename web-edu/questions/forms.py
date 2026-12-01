@@ -2,6 +2,7 @@ from django import forms
 from django.db import transaction
 
 from .models import Question, Answer, Tag, QuestionLike, AnswerLike
+from django.core.validators import validate_unicode_slug
 
 
 class QuestionForm(forms.ModelForm):
@@ -16,8 +17,10 @@ class QuestionForm(forms.ModelForm):
         tags = list(dict.fromkeys(tag.strip() for tag in self.cleaned_data['tags'].split(',') if tag.strip()))
         if not 1 <= len(tags) <= 3:
             raise forms.ValidationError('Укажите от 1 до 3 тегов.')
-        if any(len(tag) > 50 or '/' in tag for tag in tags):
-            raise forms.ValidationError('Тег должен содержать до 50 символов и не содержать / .')
+        for tag in tags:
+            if len(tag) > 50:
+                raise forms.ValidationError('Тег должен содержать до 50 символов.')
+            validate_unicode_slug(tag)
         return tags
 
     @transaction.atomic
@@ -67,8 +70,7 @@ class VoteForm(forms.Form):
             vote.save(update_fields=['value'])
         else:
             model.objects.create(user=self.user, value=value, **relation)
-        target.rating += value - old
-        target.save(update_fields=['rating'])
+        target.refresh_from_db(fields=['rating'])
         return {'rating': target.rating, 'vote': value}
 
 
