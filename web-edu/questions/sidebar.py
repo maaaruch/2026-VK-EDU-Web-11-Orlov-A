@@ -3,8 +3,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models import Count, OuterRef, Subquery, Sum, IntegerField
-from django.db.models.functions import Coalesce
+from django.db.models import Count, OuterRef, Subquery
+from django.db.models.functions import Greatest
 from django.utils import timezone
 from .models import Tag, Question, Answer
 
@@ -23,17 +23,13 @@ def best_members():
     now = timezone.now()
     start = now - timedelta(days=7)
 
-    def scores(model):
-        return (model.objects.filter(
-            author_id=OuterRef('pk'), created_at__gte=start, created_at__lte=now,
-        ).order_by().values('author_id').annotate(total=Sum('rating')).values('total'))
+    def best_rating(model):
+        posts = model.objects.filter(author_id=OuterRef('pk'), created_at__range=(start, now))
+        return Subquery(posts.order_by('-rating').values('rating')[:1])
 
     users = get_user_model().objects.annotate(
-        question_score=Subquery(scores(Question), output_field=IntegerField()),
-        answer_score=Subquery(scores(Answer), output_field=IntegerField()),
-    ).exclude(question_score__isnull=True, answer_score__isnull=True).annotate(
-        score=Coalesce('question_score', 0) + Coalesce('answer_score', 0)
-    ).order_by('-score', 'pk')[:10]
+        score=Greatest(best_rating(Question), best_rating(Answer)),
+    ).filter(score__isnull=False).order_by('-score', 'pk')[:10]
     return [{'username': u.username, 'name': u.get_full_name() or u.username, 'score': u.score} for u in users]
 
 
