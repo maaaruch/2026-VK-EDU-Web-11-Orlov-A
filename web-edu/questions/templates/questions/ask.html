@@ -1,0 +1,9 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h1 class="h2 mb-4">Новый вопрос</h1>
+<form method="post" class="card card-body form-panel">
+{% csrf_token %}
+{% include 'core/form_fields.html' %}
+<button type="submit" class="btn btn-success align-self-start">Опубликовать</button>
+</form>
+{% endblock %}
