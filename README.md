@@ -1,4 +1,4 @@
-# ДЗ 5
+# ДЗ 6
 
 Django + PostgreSQL. Регистрация, вход, профиль с аватаркой, создание вопросов и ответов.
 Лайки и выбор правильного ответа работают без перезагрузки страницы.
@@ -6,6 +6,18 @@ Django + PostgreSQL. Регистрация, вход, профиль с ава�
 
 Добавлены поиск по вопросам, новые ответы без перезагрузки, письма автору
 и кеш популярных тегов и пользователей.
+
+В ДЗ6 nginx принимает запросы на http://localhost/, отдаёт статику и загрузки,
+а страницы передаёт Django через Gunicorn с двумя воркерами.
+[Результаты пяти замеров](benchmarks/README.md).
+
+Отдельное WSGI-приложение показывает параметры запроса:
+
+```bash
+curl -d 'answer=one&answer=two' 'http://localhost:8081/?tag=python&tag=django'
+```
+
+Проверочная статика: http://localhost/sample.html.
 
 ## Запуск через Docker
 
@@ -77,7 +89,7 @@ CENTRIFUGO_API_URL=http://127.0.0.1:8003/api/publish
 ```
 
 ```bash
-docker compose stop web
+docker compose stop nginx web
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
