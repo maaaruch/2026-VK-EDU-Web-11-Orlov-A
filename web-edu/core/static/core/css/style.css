@@ -66,3 +66,5 @@ main, aside { overflow-wrap: anywhere; }
   font: inherit; color: #163c40;
 }
 .user-block .avatar { width: 40px; height: 40px; }
+
+#search-results { z-index: 20; background: #fff9f4; color: #163c40; overflow-wrap: anywhere; }

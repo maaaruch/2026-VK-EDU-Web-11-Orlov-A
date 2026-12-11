@@ -30,6 +30,17 @@ class QuestionManager(models.Manager):
             question.answer_count = counts.get(question.pk, 0)
         return questions
 
+    def search(self, text):
+        import re
+        from django.contrib.postgres.search import SearchVector, SearchQuery, SearchRank
+        terms = re.findall(r'\w+', text, flags=re.UNICODE)
+        if not terms:
+            return self.none()
+        query = SearchQuery(' & '.join(term + ':*' for term in terms), search_type='raw', config='russian')
+        vector = SearchVector('title', 'text', config='russian')
+        return self.annotate(search=vector).filter(search=query).annotate(
+            rank=SearchRank(vector, query)).order_by('-rank', '-pk')
+
     def newest(self):
         return self.for_display(with_counts=False).order_by('-created_at', '-id')
 

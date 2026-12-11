@@ -1,10 +1,6 @@
-from django.contrib.auth import get_user_model
-from django.db.models import Count
-from .models import Tag
+from .sidebar import cached, popular_tags, best_members
 
 
 def sidebar(request):
-    return {
-        'sidebar_tags': Tag.objects.annotate(total=Count('questions')).order_by('-total', 'id')[:8],
-        'sidebar_members': get_user_model().objects.annotate(total=Count('questions')).order_by('-total', 'id')[:3],
-    }
+    return {'sidebar_tags': cached('sidebar:tags', popular_tags),
+            'sidebar_members': cached('sidebar:members', best_members)}

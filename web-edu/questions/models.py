@@ -1,4 +1,6 @@
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector
 from django.db import models, transaction
 from django.db.models import Sum
 from django.db.models.signals import post_delete
@@ -45,6 +47,7 @@ class Question(RatedModel):
         verbose_name_plural = 'Вопросы'
         indexes = [
             models.Index(fields=['-created_at', '-id'], name='question_newest_idx'),
+            GinIndex(SearchVector('title', 'text', config='russian'), name='question_search_idx'),
             models.Index(fields=['-rating', '-id'], name='question_rating_idx'),
         ]
 

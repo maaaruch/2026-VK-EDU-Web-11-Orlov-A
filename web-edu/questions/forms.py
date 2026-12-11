@@ -41,6 +41,9 @@ class AnswerForm(forms.ModelForm):
         answer.author = user
         answer.question = question
         answer.save()
+        from .tasks import publish_answer, notify_question_author
+        transaction.on_commit(lambda: publish_answer.delay(answer.pk))
+        transaction.on_commit(lambda: notify_question_author.delay(answer.pk))
         return answer
 
 

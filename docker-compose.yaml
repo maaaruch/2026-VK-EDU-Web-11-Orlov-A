@@ -8,6 +8,8 @@ services:
       - ./web-edu:/app
       - media:/app/media
     depends_on:
+      redis:
+        condition: service_healthy
       db:
         condition: service_healthy
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
@@ -25,6 +27,57 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build: .
+    env_file: .env.docker
+    volumes:
+      - ./web-edu:/app
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    command: celery -A app worker --loglevel=info --concurrency=2
+
+  beat:
+    build: .
+    env_file: .env.docker
+    volumes:
+      - ./web-edu:/app
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: celery -A app beat --loglevel=info
+
+  centrifugo:
+    image: centrifugo/centrifugo:v6.10.5
+    env_file: .env.docker
+    ports:
+      - "127.0.0.1:8003:8000"
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json:ro
+    command: centrifugo -c /centrifugo/config.json
+
+  maildev:
+    image: maildev/maildev:2.2.1
+    ports:
+      - "127.0.0.1:1080:1080"
+      - "127.0.0.1:1025:1025"
+
 volumes:
   media:
   postgres_data:
+  redis_data:

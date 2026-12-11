@@ -34,6 +34,7 @@ ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 # Application definition
 
 INSTALLED_APPS = [
+    'django.contrib.postgres',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -134,11 +135,6 @@ STATICFILES_DIRS = []
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -156,3 +152,45 @@ if DEBUG:
 LOGIN_URL = 'core:login'
 
 CSRF_FAILURE_VIEW = 'core.views.csrf_failure'
+
+REDIS_HOST = os.getenv('REDIS_HOST', '127.0.0.1')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
+REDIS_CACHE_DB = os.getenv('REDIS_CACHE_DB', '0')
+REDIS_BROKER_DB = os.getenv('REDIS_BROKER_DB', '1')
+REDIS_BEAT_DB = os.getenv('REDIS_BEAT_DB', '2')
+SIDEBAR_CACHE_SECONDS = int(os.getenv('SIDEBAR_CACHE_SECONDS', '900'))
+SIDEBAR_REFRESH_SECONDS = int(os.getenv('SIDEBAR_REFRESH_SECONDS', '600'))
+CACHES = {'default': {
+    'BACKEND': 'django_redis.cache.RedisCache',
+    'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}',
+    'OPTIONS': {'CLIENT_CLASS': 'django_redis.client.DefaultClient'},
+    'TIMEOUT': SIDEBAR_CACHE_SECONDS,
+}}
+CELERY_BROKER_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}'
+CELERY_RESULT_BACKEND = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}'
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+CELERY_REDBEAT_REDIS_URL = CELERY_RESULT_BACKEND
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    'popular-tags': {'task': 'questions.tasks.refresh_popular_tags', 'schedule': SIDEBAR_REFRESH_SECONDS},
+    'best-members': {'task': 'questions.tasks.refresh_best_members', 'schedule': SIDEBAR_REFRESH_SECONDS},
+}
+CENTRIFUGO_API_URL = os.getenv('CENTRIFUGO_API_URL', 'http://127.0.0.1:8003/api/publish')
+CENTRIFUGO_WS_URL = os.getenv('CENTRIFUGO_WS_URL', 'ws://127.0.0.1:8003/connection/websocket')
+CENTRIFUGO_API_KEY = os.environ['CENTRIFUGO_HTTP_API_KEY']
+CENTRIFUGO_TOKEN_SECRET = os.environ['CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY']
+SITE_URL = os.getenv('SITE_URL', 'http://localhost:8001').rstrip('/')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'questions@localhost')
+MAILERS = {'default': {
+    'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+    'OPTIONS': {
+        'host': os.getenv('EMAIL_HOST', '127.0.0.1'),
+        'port': int(os.getenv('EMAIL_PORT', '1025')),
+        'username': os.getenv('EMAIL_HOST_USER', ''),
+        'password': os.getenv('EMAIL_HOST_PASSWORD', ''),
+        'use_tls': os.getenv('EMAIL_USE_TLS', 'False').lower() == 'true',
+        'timeout': 10,
+    },
+}}

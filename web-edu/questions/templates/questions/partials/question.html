@@ -10,7 +10,7 @@
       <h2 class="h4"><a href="{{ question.get_absolute_url }}">{{ question.title }}</a></h2>
       <p>{{ question.text }}</p>
       <p class="meta">{{ question.author.get_full_name|default:question.author.username }} · {{ question.created_at|date:"d.m.Y H:i" }}</p>
-      <a href="{{ question.get_absolute_url }}#answers">{{ question.answer_count }} ответов</a>
+      <a href="{{ question.get_absolute_url }}#answers"><span data-answer-count>{{ question.answer_count }}</span> ответов</a>
       <span>Теги: {% for tag in question.tags.all %}<a href="{% url 'questions:tag' tag.name %}">{{ tag }}</a> {% endfor %}</span>
     </div>
   </div>
