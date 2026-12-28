@@ -1,0 +1,12 @@
+<article id="answer-{{ answer.pk }}" class="card mb-3"><div class="card-body">
+{% include 'core/avatar.html' with author=answer.author %}
+<p>{{ answer.text }}</p>
+<p class="meta">{{ answer.author.get_full_name|default:answer.author.username }} · {{ answer.created_at|date:"d.m.Y H:i" }}</p>
+{% url 'questions:answer_vote' answer.pk as vote_url %}
+{% include 'questions/partials/vote.html' with object=answer vote_url=vote_url layout='d-flex gap-2 mb-2' %}
+{% if request.user.pk == question.author_id %}
+<label><input type="checkbox" data-correct-url="{% url 'questions:correct_answer' question.pk %}" data-answer-id="{{ answer.pk }}" {% if answer.is_correct %}checked{% endif %}> Правильный ответ</label>
+{% else %}
+<span data-correct-label {% if not answer.is_correct %}hidden{% endif %}>Правильный ответ</span>
+{% endif %}
+</div></article>

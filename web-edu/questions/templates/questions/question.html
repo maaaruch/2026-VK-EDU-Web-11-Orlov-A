@@ -1,0 +1,30 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}{{ question.title }}{% endblock %}
+{% block content %}
+{% include 'questions/partials/question.html' %}
+<h2 id="answers">Ответы</h2>
+<div id="answer-list">
+{% for answer in answers %}
+{% include 'questions/partials/answer.html' %}
+{% empty %}
+<p id="empty-answers">Пока нет ни одного ответа к этому вопросу.</p>
+{% endfor %}
+</div>
+<div id="answer-pagination">{% include 'questions/partials/pagination.html' %}</div>
+<h2 class="h3 mt-4">Ваш ответ</h2>
+<form method="post" class="card card-body form-panel">
+{% csrf_token %}
+<fieldset {% if not request.user.is_authenticated %}disabled title="Войдите, чтобы ответить"{% endif %}>
+{% include 'core/form_fields.html' %}
+<button type="submit" class="btn btn-success">Ответить</button>
+</fieldset>
+{% if not request.user.is_authenticated %}<a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}">Войдите, чтобы ответить</a>{% endif %}
+</form>
+{% endblock %}
+
+{% block scripts %}
+{{ realtime|json_script:'realtime-config' }}
+<script src="{% static 'questions/js/centrifuge.js' %}" defer></script>
+<script src="{% static 'questions/js/realtime.js' %}" defer></script>
+{% endblock %}

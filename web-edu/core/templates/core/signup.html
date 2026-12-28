@@ -1,0 +1,10 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h1 class="h2 mb-4">Регистрация</h1>
+<form method="post" enctype="multipart/form-data" class="card card-body form-panel">
+{% csrf_token %}
+
+{% include 'core/form_fields.html' %}
+<button type="submit" class="btn btn-success align-self-start">Зарегистрироваться</button>
+</form>
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="{{ layout|default:'vote' }}" data-vote-url="{{ vote_url }}">
+<button class="btn btn-sm btn-outline-success{% if object.vote == 1 %} active{% endif %}" type="button" data-value="1" aria-label="Нравится" aria-pressed="{% if object.vote == 1 %}true{% else %}false{% endif %}" {% if not request.user.is_authenticated %}disabled title="Войдите, чтобы голосовать"{% endif %}>+</button>
+<span data-rating>{{ object.rating }}</span>
+<button class="btn btn-sm btn-outline-danger{% if object.vote == -1 %} active{% endif %}" type="button" data-value="-1" aria-label="Не нравится" aria-pressed="{% if object.vote == -1 %}true{% else %}false{% endif %}" {% if not request.user.is_authenticated %}disabled title="Войдите, чтобы голосовать"{% endif %}>−</button>
+</div>
